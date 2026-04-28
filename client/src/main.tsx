@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import {
@@ -112,6 +112,7 @@ type RequestRow = {
 };
 
 type AppUser = {
+  id: string;   // 👈 ADD THIS
   name: string;
   email: string;
   password: string;
@@ -146,12 +147,125 @@ const dateDiff = (from: string, to: string) => {
 };
 
 const initialCatalog: CatalogItem[] = [
-  { serial: "SCB000001", type: "book", name: "Physics Fundamentals", author: "A. Rao", category: "Science", status: "Available", stock: 3, cost: 650, procurementDate: "2026-01-10" },
-  { serial: "SCB000002", type: "book", name: "Chemistry Today", author: "M. Iyer", category: "Science", status: "Issued", stock: 0, cost: 520, procurementDate: "2026-01-12" },
-  { serial: "ECB000001", type: "book", name: "Micro Economics", author: "L. Sen", category: "Economics", status: "Available", stock: 2, cost: 780, procurementDate: "2026-02-02" },
-  { serial: "FCB000001", type: "book", name: "The Last Letter", author: "N. Kapoor", category: "Fiction", status: "Available", stock: 4, cost: 430, procurementDate: "2026-02-20" },
-  { serial: "CHM000001", type: "movie", name: "Space Explorers", author: "Studio North", category: "Children", status: "Available", stock: 2, cost: 350, procurementDate: "2026-03-05" },
-  { serial: "PDM000001", type: "movie", name: "Daily Discipline", author: "Bright Films", category: "Personal Development", status: "Issued", stock: 0, cost: 410, procurementDate: "2026-03-12" }
+  // 🔹 Computer Science (CSE)
+  {
+    serial: "CSE001",
+    type: "book",
+    name: "Data Structures & Algorithms",
+    author: "Mark Allen Weiss",
+    category: "CSE",
+    status: "Available",
+    stock: 3,
+    cost: 700,
+    procurementDate: "2026-01-10"
+  },
+  {
+    serial: "CSE002",
+    type: "book",
+    name: "Operating System Concepts",
+    author: "Galvin",
+    category: "CSE",
+    status: "Available",
+    stock: 2,
+    cost: 650,
+    procurementDate: "2026-01-15"
+  },
+
+  // 🔹 AIML
+  {
+    serial: "AIML001",
+    type: "book",
+    name: "Machine Learning Basics",
+    author: "Tom Mitchell",
+    category: "AIML",
+    status: "Available",
+    stock: 3,
+    cost: 800,
+    procurementDate: "2026-02-01"
+  },
+  {
+    serial: "AIML002",
+    type: "book",
+    name: "Deep Learning",
+    author: "Ian Goodfellow",
+    category: "AIML",
+    status: "Issued",
+    stock: 1,
+    cost: 900,
+    procurementDate: "2026-02-05"
+  },
+
+  // 🔹 Mechanical
+  {
+    serial: "ME001",
+    type: "book",
+    name: "Thermodynamics",
+    author: "P.K. Nag",
+    category: "ME",
+    status: "Available",
+    stock: 2,
+    cost: 600,
+    procurementDate: "2026-02-10"
+  },
+  {
+    serial: "ME002",
+    type: "book",
+    name: "Fluid Mechanics",
+    author: "R.K. Rajput",
+    category: "ME",
+    status: "Available",
+    stock: 2,
+    cost: 550,
+    procurementDate: "2026-02-12"
+  },
+
+  // 🔹 Electrical
+  {
+    serial: "EE001",
+    type: "book",
+    name: "Basic Electrical Engineering",
+    author: "V.K. Mehta",
+    category: "EC",
+    status: "Available",
+    stock: 3,
+    cost: 500,
+    procurementDate: "2026-03-01"
+  },
+  {
+    serial: "EE002",
+    type: "book",
+    name: "Power Systems",
+    author: "B.L. Theraja",
+    category: "EC",
+    status: "Issued",
+    stock: 1,
+    cost: 650,
+    procurementDate: "2026-03-05"
+  },
+
+  // 🔹 Civil
+  {
+    serial: "CE001",
+    type: "book",
+    name: "Structural Analysis",
+    author: "Hibbeler",
+    category: "CE",
+    status: "Available",
+    stock: 2,
+    cost: 700,
+    procurementDate: "2026-03-10"
+  },
+  {
+    serial: "CE002",
+    type: "book",
+    name: "Engineering Mechanics",
+    author: "Bansal",
+    category: "CE",
+    status: "Available",
+    stock: 3,
+    cost: 600,
+    procurementDate: "2026-03-12"
+  }
 ];
 
 const initialMembers: Member[] = [
@@ -164,17 +278,23 @@ const initialIssues: Issue[] = [
   { serial: "PDM000001", itemName: "Daily Discipline", memberId: "M1002", issueDate: addDays(today(), -24), returnDate: addDays(today(), -9) }
 ];
 
-const categories = ["Science", "Economics", "Fiction", "Children", "Personal Development"];
+const categories = ["CSE", "ME", "CE", "AIML", "EC"];
 
 function App() {
   const [showPopup, setShowPopup] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [role, setRole] = useState<Role | null>(null);
   const [view, setView] = useState<AppView>("landing");
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
-  const [catalog, setCatalog] = useState<CatalogItem[]>(initialCatalog);
-  const [members, setMembers] = useState<Member[]>(initialMembers);
-  const [issues, setIssues] = useState<Issue[]>(initialIssues);
-  const [requests, setRequests] = useState<RequestRow[]>([
+  
+const [catalog, setCatalog] = useState<CatalogItem[]>(() => {
+  const saved = localStorage.getItem("catalog");
+  return saved ? JSON.parse(saved) : initialCatalog;
+});  const [members, setMembers] = useState<Member[]>(initialMembers);
+const [issues, setIssues] = useState<Issue[]>(() => {
+  const saved = localStorage.getItem("issues");
+  return saved ? JSON.parse(saved) : initialIssues;
+});  const [requests, setRequests] = useState<RequestRow[]>([
     { id: "REQ1001", memberId: "M1001", itemName: "Micro Economics", requestedDate: today(), fulfilledDate: "", status: "Pending" }
   ]);
   const [returnHistory, setReturnHistory] = useState<ReturnHistory[]>([
@@ -183,10 +303,15 @@ function App() {
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([
     { time: new Date().toLocaleString(), actor: "system", action: "Library Management System initialized" }
   ]);
-const [users, setUsers] = useState<AppUser[]>([
-  { name: "Admin", email: "adm@gmail.com", password: "adm", active: true, admin: true },
-  { name: "User", email: "user@gmail.com", password: "user", active: true, admin: false }
-]);
+const [users, setUsers] = useState<AppUser[]>(() => {
+  const saved = localStorage.getItem("users");
+  return saved
+    ? JSON.parse(saved)
+    : [
+        { id: "U1", name: "Admin", email: "adm@gmail.com", password: "adm", active: true, admin: true },
+{ id: "U2", name: "User", email: "user@gmail.com", password: "user", active: true, admin: false }
+      ];
+});
   const [selectedSerial, setSelectedSerial] = useState("");
   const [selectedDetailSerial, setSelectedDetailSerial] = useState(initialCatalog[0]?.serial ?? "");
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -201,6 +326,35 @@ const [users, setUsers] = useState<AppUser[]>([
     fine: number;
   } | null>(null);
   const [history, setHistory] = useState<AppView[]>([]);
+  useEffect(() => {
+    try {
+      const savedUser = localStorage.getItem("currentUser");
+      const savedRole = localStorage.getItem("role");
+
+      if (savedUser && savedRole) {
+        setCurrentUser(JSON.parse(savedUser));
+        setRole(savedRole as Role);
+        setView("home"); // 🔥 MOST IMPORTANT FIX
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // ✅ SAVE users separately
+  useEffect(() => {
+    localStorage.setItem("users", JSON.stringify(users));
+  }, [users]);
+
+  useEffect(() => {
+  localStorage.setItem("issues", JSON.stringify(issues));
+}, [issues]);
+
+useEffect(() => {
+  localStorage.setItem("catalog", JSON.stringify(catalog));
+}, [catalog]);
 
   const go = (next: AppView) => {
     if (next === view) return;
@@ -217,10 +371,17 @@ const [users, setUsers] = useState<AppUser[]>([
   };
   const home = () => go(role ? "home" : "landing");
   const logout = () => {
-    setRole(null);
-    setHistory([]);
-    setView("logout");
-  };
+  setRole(null);
+  setCurrentUser(null);
+
+  // 🔥 ADD THIS
+  localStorage.removeItem("currentUser");
+  localStorage.removeItem("role");
+
+  setHistory([]);
+  setView("landing");
+};
+
   const metrics = useMemo(() => {
     const availableItems = catalog.filter((item) => item.status === "Available").length;
     const overdueItems = issues.filter((issue) => issue.returnDate < today()).length;
@@ -228,12 +389,16 @@ const [users, setUsers] = useState<AppUser[]>([
     return {
       totalItems: catalog.length,
       availableItems,
-      activeIssues: issues.length,
+      activeIssues: issues.filter(issue => issue.returnDate >= today()).length,
       overdueItems,
       members: members.filter((member) => member.status === "Active").length,
       pendingFine
     };
   }, [catalog, issues, members]);
+
+  if (loading) {
+    return <div style={{ padding: 50 }}>Loading...</div>;
+  }
   const logAction = (action: string, actor = role ?? "system") => {
     setActivityLogs((rows) => [{ time: new Date().toLocaleString(), actor, action }, ...rows].slice(0, 30));
   };
@@ -315,7 +480,6 @@ if (view === "chart") {
   );
 }
 
-// 🔹 If user not logged in → always show login
 if (!role) {
   return shell(
    <LoginHub
@@ -615,8 +779,6 @@ function LoginHub({ users, setRole, setUsers, go, setCurrentUser }: {
         <LoginCard 
   title="Admin Login" 
   users={users.filter((user) => user.admin)} 
-  expectedUser="adm@gmail.com"
-  expectedPassword="adm"
   setCurrentUser={setCurrentUser}
   onSuccess={() => { setRole("admin"); go("home"); }} 
 />
@@ -650,8 +812,8 @@ function LoginCard({
   onSuccess: () => void;
   setCurrentUser: (user: AppUser) => void;
 }) {
-  const [userId, setUserId] = useState(expectedUser);
-  const [password, setPassword] = useState(expectedPassword);
+  const [userId, setUserId] = useState("");
+const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   return (
@@ -668,15 +830,28 @@ function LoginCard({
             user.password === password
         );
 
-        // 🔐 fixed admin login (optional)
-        const fixedLoginValid =
-          expectedUser &&
-          userId === expectedUser &&
-          password === expectedPassword;
+        
 
-        if (loggedUser || fixedLoginValid) {
-          if (loggedUser) setCurrentUser(loggedUser); // ⭐ IMPORTANT
-          onSuccess();
+    if (loggedUser) {
+  const userData = loggedUser
+    ? loggedUser
+    : {
+        id: "U0",
+        name: "Admin",
+        email: userId,
+        password,
+        active: true,
+        admin: true
+      };
+
+  setCurrentUser(userData);
+  localStorage.setItem("currentUser", JSON.stringify(userData));
+  localStorage.setItem("role", userData.admin ? "admin" : "user");
+
+  onSuccess();
+
+
+
         } else {
           setError("Invalid email or password.");
         }
@@ -759,11 +934,12 @@ if (!emailRegex.test(cleanUserId)) {
   return;
 }
 
-   setUsers((prev) => [
+setUsers((prev) => [
   ...prev,
   {
-    name: username,       // 👈 username
-    email: cleanUserId,   // 👈 email
+    id: "U" + Date.now(),   // 🔥 UNIQUE ID
+    name: username,
+    email: cleanUserId,
     password,
     active: true,
     admin: accountType === "admin"
@@ -925,7 +1101,7 @@ function HomePage({ role, go, metrics, catalog, issues, members, setSelectedDeta
             </div>
           </div>
           <div className="reader-summary">
-            <Metric icon={<BookOpen />} label="Books Issued" value={issues.length} tone="blue" />
+            <Metric icon={<BookOpen />} label="Books Issued" value={issues.filter(issue => issue.returnDate >= today()).length} tone="blue" />
             <Metric icon={<CalendarClock />} label="Due Soon" value={dueSoon} tone="amber" />
             <Metric icon={<Bell />} label="Alerts" value={Math.max(dueSoon, metrics.overdueItems)} tone="red" />
           </div>
@@ -1120,7 +1296,9 @@ function MyBooks({ issues, returnHistory, catalog, go, setPayFineDraft }: {
         </div>
         <button className="ghost" onClick={() => go("browseBooks")}>Browse more</button>
       </div>
-      <DataTable headers={["Book", "Issue Date", "Return Date", "Fine", "Action"]} rows={issues.map((issue) => {
+      <DataTable headers={["Book", "Issue Date", "Return Date", "Fine", "Action"]} rows={issues
+  .filter(issue => issue.returnDate >= today())
+  .map((issue) => {
         const item = catalog.find((entry) => entry.serial === issue.serial);
         const fine = Math.max(0, dateDiff(issue.returnDate, today()) * 10);
         return [issue.itemName, issue.issueDate, issue.returnDate, String(fine), fine > 0 ? "Pending" : "Available"];
@@ -1166,7 +1344,7 @@ function Profile({ role, issues,currentUser }: { role: Role; issues: Issue[]; cu
       <div>
         <span className="eyebrow">Profile</span>
         <h1>{role === "admin" ? "Admin Account" : "Reader Account"}</h1>
-        <DataTable headers={["Field", "Value"]} rows={[["Role", role], ["Name", currentUser?.name || "-"],["Email", currentUser?.email || "-"], ["Books issued", String(issues.length)], ["Password", "Change password available from account settings"]]} />
+        <DataTable headers={["Field", "Value"]} rows={[["Role", role], ["Name", currentUser?.name || "-"],["Email", currentUser?.email || "-"], ["Books issued", String(issues.filter(issue => issue.returnDate >= today()).length)], ["Password", "Change password available from account settings"]]} />
       </div>
     </section>
   );
@@ -1213,14 +1391,23 @@ function AdminBooks({ catalog, setCatalog, go, logAction }: { catalog: CatalogIt
 }
 
 function AdminUsers({ users, setUsers, go, logAction }: { users: AppUser[]; setUsers: React.Dispatch<React.SetStateAction<AppUser[]>>; go: (view: AppView) => void; logAction: (action: string, actor?: string) => void }) {
-  const toggleActive = (name: string) => {
-    setUsers((rows) => rows.map((user) => user.name === name ? { ...user, active: !user.active } : user));
-    logAction(`Toggled active status for ${name}`);
-  };
-  const toggleRole = (name: string) => {
-    setUsers((rows) => rows.map((user) => user.name === name ? { ...user, admin: !user.admin } : user));
-    logAction(`Changed role for ${name}`);
-  };
+  const toggleActive = (id: string) => {
+  setUsers((rows) =>
+    rows.map((user) =>
+      user.id === id ? { ...user, active: !user.active } : user
+    )
+  );
+  logAction(`Toggled active status`);
+};
+
+const toggleRole = (id: string) => {
+  setUsers((rows) =>
+    rows.map((user) =>
+      user.id === id ? { ...user, admin: !user.admin } : user
+    )
+  );
+  logAction(`Changed role`);
+};
   return (
     <section className="panel">
       <div className="section-title">
@@ -1232,9 +1419,9 @@ function AdminUsers({ users, setUsers, go, logAction }: { users: AppUser[]; setU
           <thead><tr><th>User ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             {users.map((user) => (
-              <tr key={user.name}>
-                <td>{user.name}</td><td>{user.admin ? "Admin" : "User"}</td><td><StatusBadge status={user.active ? "Active" : "Inactive"} /></td>
-                <td><div className="row-actions"><button className="ghost" onClick={() => toggleActive(user.name)}>{user.active ? "Block" : "Unblock"}</button><button className="ghost" onClick={() => toggleRole(user.name)}>Assign {user.admin ? "User" : "Admin"}</button></div></td>
+              <tr key={user.id}>
+                <td>{user.email}</td> <td>{user.admin ? "Admin" : "User"}</td><td><StatusBadge status={user.active ? "Active" : "Inactive"} /></td>
+                <td><div className="row-actions"><button className="ghost" onClick={() => toggleActive(user.id)}>{user.active ? "Block" : "Unblock"}</button><button className="ghost" onClick={() => toggleRole(user.id)}>Assign {user.admin ? "User" : "Admin"}</button></div></td>
               </tr>
             ))}
           </tbody>
@@ -1698,14 +1885,15 @@ function UserManagement({ users, setUsers, go }: { users: AppUser[]; setUsers: R
         return;
       }
 setUsers((rows) => 
-  mode === "new" 
-    ? [...rows, { 
-        name, 
-        email: name + "@temp.com", // ya input le lo
-        password: "changeme", 
-        active, 
-        admin 
-      }] 
+ mode === "new" 
+  ? [...rows, { 
+      id: "U" + Date.now(),   // 🔥 ADD THIS
+      name, 
+      email: name + "@temp.com",
+      password: "changeme", 
+      active, 
+      admin 
+    }]
     : rows.map((user) =>
         user.name === name ? { ...user, active, admin } : user
       )
